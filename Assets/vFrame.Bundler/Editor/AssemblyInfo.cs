@@ -4,13 +4,16 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 03:19:31
+//     Modified: 2026-10-18 20:11:22
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+
+[assembly: InternalsVisibleTo("vFrame.Bundler.SBP.Editor")]
 
 // General Information about an assembly is controlled through the following
 // set of attributes. Change these attribute values to modify the information

@@ -125,7 +125,7 @@ public class BundlerBootstrap : MonoBehaviour
 ```csharp
 using System.IO;
 using UnityEditor;
-using vFrame.Bundler;
+using vFrame.Bundler.Editor;
 
 var buildRules = BundleBuildRules.FromJson(File.ReadAllText("Assets/BundleRules.json"));
 var buildSettings = new BundleBuildSettings {
@@ -142,6 +142,20 @@ BundleGenerator.BuiltinPipeline.Build(buildRules, buildSettings);
 `BuiltinPipeline` 的内部步骤依次包括：`AnalyzeMainAssetsTask`、`AnalyzeDependencyAssetsTask`、`AutoGroupingDependenciesTask`、`BuildBundlesInfoTask`、`BuildAssetBundleTask`、`ValidateBuildOutcomesTask`、`BuildBundlerManifestTask`。
 
 如果只想在编辑器开发阶段生成模拟 Manifest，可使用 `BundleGenerator.SimulationPipeline.Build(...)`。该流程只执行 `AnalyzeMainAssetsTask` 和 `BuildBundlerManifestTask`，不会产出真实 AssetBundle 文件。
+
+#### 可选 SBP（首个构建／加载切片）
+
+通过 Package Manager 安装 `com.unity.scriptablebuildpipeline` **1.20.1**，再显式选择 Editor 工厂：
+
+```csharp
+vFrame.Bundler.Editor.BundleGenerator.ScriptablePipeline.Build(buildRules, buildSettings);
+```
+
+`ScriptalbePipeline` 保留为转发别名，不新增弃用警告。SBP 位于独立的包条件 Editor 程序集；Builtin、Simulation 和运行时程序集不依赖它。缺少固定版本包时，选择 SBP 会在输出变更前明确报错，绝不回退到 Builtin。
+
+当前切片使用现有默认设置构建 TextAsset，并通过真实 `IBundler` 加载原有 JSON 格式。非默认 `AssetBundleBuildOptions` 和 `DryRun` 暂时明确拒绝，后续由 [#115](https://github.com/VyronLee/vFrame.AIWorkspace/issues/115)／[#116](https://github.com/VyronLee/vFrame.AIWorkspace/issues/116) 验证实现；`StripUnatlasedSpriteCopies` 不支持。冒烟测试不代表其他资源、选项或 Player 已通过验收。固定矩阵还要求 Unity 2019.4.40f1，本地尚未验证该版本。
+
+运行 `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests` 可复现有／无 SBP 的全新项目编译及 EditMode 测试。脚本创建临时项目并保留命令、日志、源码哈希和结果，不修改使用方项目的 manifest 或 asmdef。
 
 ### 3. 初始化运行时加载器
 

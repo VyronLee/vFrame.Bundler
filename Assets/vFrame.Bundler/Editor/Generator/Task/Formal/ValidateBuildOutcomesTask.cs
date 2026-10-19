@@ -5,7 +5,7 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 06:22:08
+//     Modified: 2026-10-18 20:09:37
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
@@ -38,7 +38,7 @@ namespace vFrame.Bundler.Editor
         private void VerifyBundleQuantities(BuildContext context)
         {
             var desired = context.BundleInfos.Keys;
-            var actual = context.AssetBundleManifest.GetAllAssetBundles();
+            var actual = context.BuiltBundles.Keys;
 
             var missing = desired.Except(actual).ToList();
             var undesired = actual.Except(desired).ToList();

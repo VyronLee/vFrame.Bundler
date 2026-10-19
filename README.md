@@ -125,7 +125,7 @@ Use `BundleGenerator.BuiltinPipeline` for the formal build flow:
 ```csharp
 using System.IO;
 using UnityEditor;
-using vFrame.Bundler;
+using vFrame.Bundler.Editor;
 
 var buildRules = BundleBuildRules.FromJson(File.ReadAllText("Assets/BundleRules.json"));
 var buildSettings = new BundleBuildSettings {
@@ -142,6 +142,20 @@ BundleGenerator.BuiltinPipeline.Build(buildRules, buildSettings);
 The built-in pipeline runs these tasks in order: `AnalyzeMainAssetsTask`, `AnalyzeDependencyAssetsTask`, `AutoGroupingDependenciesTask`, `BuildBundlesInfoTask`, `BuildAssetBundleTask`, `ValidateBuildOutcomesTask`, and `BuildBundlerManifestTask`.
 
 For editor-only simulation, use `BundleGenerator.SimulationPipeline.Build(...)`. It only runs `AnalyzeMainAssetsTask` and `BuildBundlerManifestTask`, so it generates a manifest without producing real AssetBundle files.
+
+#### Optional SBP (initial build/load slice)
+
+Install `com.unity.scriptablebuildpipeline` **1.20.1** through Package Manager, then select the Editor factory explicitly:
+
+```csharp
+vFrame.Bundler.Editor.BundleGenerator.ScriptablePipeline.Build(buildRules, buildSettings);
+```
+
+`ScriptalbePipeline` remains a forwarding alias without a deprecation warning. SBP lives in a separate package-guarded Editor assembly; Builtin, Simulation and runtime assemblies do not require it. Selecting SBP without the pinned package fails before output changes and never falls back to Builtin.
+
+This slice builds a TextAsset with the existing default settings and loads its unchanged JSON through `IBundler`. Non-default `AssetBundleBuildOptions` and `DryRun` are explicitly rejected pending [#115](https://github.com/VyronLee/vFrame.AIWorkspace/issues/115)/[#116](https://github.com/VyronLee/vFrame.AIWorkspace/issues/116); `StripUnatlasedSpriteCopies` is not supported. Broader assets/options and Player compatibility are not certified by this smoke test. The fixed matrix also requires Unity 2019.4.40f1, which is not locally verified.
+
+Reproduce fresh-project compilation and EditMode gates in both package states with `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests`. The script creates new temporary projects and retains commands, logs, source hashes and results; it does not change the consumer project's manifest or asmdefs.
 
 ### 3. Initialize the runtime loader
 

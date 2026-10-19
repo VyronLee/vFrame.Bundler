@@ -1,0 +1,19 @@
+{
+  "name": "vFrame.Bundler.SBP.Editor",
+  "references": [
+    "vFrame.Bundler",
+    "vFrame.Bundler.Editor",
+    "Unity.ScriptableBuildPipeline",
+    "Unity.ScriptableBuildPipeline.Editor"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true,
+  "defineConstraints": ["VFRAME_BUNDLER_SBP"],
+  "versionDefines": [
+    {
+      "name": "com.unity.scriptablebuildpipeline",
+      "expression": "[1.20.1,1.20.2)",
+      "define": "VFRAME_BUNDLER_SBP"
+    }
+  ]
+}

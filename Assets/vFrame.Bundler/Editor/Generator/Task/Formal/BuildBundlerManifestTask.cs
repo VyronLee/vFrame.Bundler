@@ -5,7 +5,7 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 03:43:52
+//     Modified: 2026-10-18 20:09:37
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
@@ -75,7 +75,7 @@ namespace vFrame.Bundler.Editor
                     EditorUtility.DisplayProgressBar("Building Bundler Manifest",
                         $"Granting assetBundle: {ab}", ++index / total);
 
-                    var dependencies = context.AssetBundleManifest.GetAllDependencies(ab) ?? Array.Empty<string>();
+                    var dependencies = context.BuiltBundles[ab] ?? Array.Empty<string>();
                     manifest.Bundles[ab] = new BundleDependencySet(dependencies);
                 }
             }

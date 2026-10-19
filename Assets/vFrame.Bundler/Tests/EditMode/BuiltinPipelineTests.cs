@@ -6,7 +6,6 @@
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
-using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -19,42 +18,10 @@ namespace vFrame.Bundler.Tests.EditMode
 {
     /// <summary>Regression coverage for formal build failures and successful output.</summary>
     [TestFixture]
-    public class BuiltinPipelineTests
+    public class BuiltinPipelineTests : BundleBuildTestBase
     {
-        private string _assetPath;
-        private string _outputPath;
-        private BundleBuildRules _rules;
-        private BundleBuildSettings _settings;
-
-        /// <summary>Creates isolated input and output paths without touching project assets.</summary>
-        [SetUp]
-        public void SetUp()
-        {
-            var name = "BundlerBuildTests_" + Guid.NewGuid().ToString("N");
-            _assetPath = "Assets/" + name;
-            _outputPath = "Library/" + name;
-            AssetDatabase.CreateFolder("Assets", name);
-            _rules = new BundleBuildRules();
-            _rules.MainRules.Add(new MainBundleRule {
-                PackType = nameof(PackType.PackBySingleFile),
-                SearchPath = _assetPath
-            });
-            _settings = new BundleBuildSettings { BundlePath = _outputPath };
-        }
-
-        /// <summary>Removes only this test's assets and generated build output.</summary>
-        [TearDown]
-        public void TearDown()
-        {
-            try {
-                AssetDatabase.DeleteAsset(_assetPath);
-            }
-            finally {
-                if (Directory.Exists(_outputPath)) {
-                    Directory.Delete(_outputPath, true);
-                }
-            }
-        }
+        /// <inheritdoc />
+        protected override string AssetContents => "bundle regression";
 
         /// <summary>Empty folders must fail before invoking Unity or creating output.</summary>
         /// <param name="dryRun">Whether the caller requests a dry-run build.</param>
@@ -124,6 +91,35 @@ namespace vFrame.Bundler.Tests.EditMode
             }
         }
 
+        /// <summary>Simulation still generates its existing JSON and loads through AssetDatabase without archives.</summary>
+        [Test]
+        public void Build_Simulation_LoadsAssetWithoutBundleFiles()
+        {
+            var assetPath = CreateTextAsset();
+            BundleGenerator.SimulationPipeline.Build(_rules, _settings);
+            var manifest = BundlerManifest.FromJson(
+                File.ReadAllText(Path.Combine(_outputPath, _settings.ManifestFileName)));
+            Assert.That(manifest.Assets.ContainsKey(assetPath), Is.True);
+            Assert.That(Directory.GetFiles(_outputPath), Has.Length.EqualTo(1));
+            IBundler bundler = new Bundler(manifest, new BundlerOptions {
+                Mode = BundlerMode.AssetDatabase, ListenAddress = null
+            });
+            try {
+                var asset = bundler.LoadAsset<TextAsset>(assetPath);
+                try {
+                    bundler.Update();
+                    bundler.Collect();
+                    Assert.That(asset.GetRawAsset().text, Is.EqualTo("bundle regression"));
+                }
+                finally {
+                    asset.Unload();
+                }
+            }
+            finally {
+                bundler.Destroy();
+            }
+        }
+
         /// <summary>A native build failure must stop before outcome validation dereferences its manifest.</summary>
         [Test]
         public void Build_UnityReturnsNoManifest_ReportsBuildContext()
@@ -140,16 +136,6 @@ namespace vFrame.Bundler.Tests.EditMode
             StringAssert.Contains(_settings.BuildTarget.ToString(), error.Message);
             StringAssert.Contains(_outputPath, error.Message);
             Assert.That(File.Exists(Path.Combine(_outputPath, _settings.ManifestFileName)), Is.False);
-        }
-
-        /// <summary>Imports a small buildable asset owned by the current test.</summary>
-        /// <returns>The imported project-relative asset path.</returns>
-        private string CreateTextAsset()
-        {
-            var assetPath = _assetPath + "/sample.txt";
-            File.WriteAllText(assetPath, "bundle regression");
-            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceSynchronousImport);
-            return assetPath;
         }
 
         /// <summary>Checks the public failure contract for the current empty collection.</summary>

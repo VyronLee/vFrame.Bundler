@@ -5,13 +5,12 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 03:19:35
+//     Modified: 2026-10-18 20:09:06
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
 
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace vFrame.Bundler.Editor
 {
@@ -45,8 +44,8 @@ namespace vFrame.Bundler.Editor
         /// <summary>Bundles assembled in step 4, keyed by bundle path.</summary>
         public Dictionary<string, BundleInfo> BundleInfos { get; } = new Dictionary<string, BundleInfo>(); // Step 4
 
-        /// <summary>Unity manifest produced by the AssetBundle build in step 5; null for simulation.</summary>
-        public AssetBundleManifest AssetBundleManifest { get; set; } // Step 5
+        /// <summary>Actual bundle names and full dependency sets produced in step 5; null for simulation.</summary>
+        public Dictionary<string, string[]> BuiltBundles { get; set; } // Step 5
 
         /// <summary>Bundler manifest generated from the build outcomes in step 7 and written to disk.</summary>
         public BundlerManifest BundlerManifest { get; set; } // Step 7

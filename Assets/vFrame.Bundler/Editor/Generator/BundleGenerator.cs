@@ -4,7 +4,7 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 06:17:23
+//     Modified: 2026-10-18 20:09:37
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
@@ -21,10 +21,12 @@ namespace vFrame.Bundler.Editor
         public static IPipeline BuiltinPipeline => new BuiltinPipeline();
 
         /// <summary>
-        ///     Gets a new <c>ScriptablePipeline</c> instance for custom build workflows.
-        ///     Note: the property name is a historical misspelling of "Scriptable".
+        ///     Gets an opt-in SBP pipeline. Building requires com.unity.scriptablebuildpipeline 1.20.1.
         /// </summary>
-        public static IPipeline ScriptalbePipeline => new ScriptablePipeline();
+        public static IPipeline ScriptablePipeline => new ScriptablePipeline();
+
+        /// <summary>Historical spelling retained as a forwarding compatibility alias.</summary>
+        public static IPipeline ScriptalbePipeline => ScriptablePipeline;
 
         /// <summary>
         ///     Gets a new <c>SimulationPipeline</c> instance that generates the bundler manifest

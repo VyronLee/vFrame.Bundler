@@ -5,7 +5,7 @@
 //
 //       Author: VyronLee, lwz_jz@hotmail.com
 //
-//     Modified: 2026-09-22 06:17:14
+//     Modified: 2026-10-19 20:07:03
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
@@ -26,12 +26,20 @@ namespace vFrame.Bundler.Editor
         /// </returns>
         protected override BuildTaskBase[] GetTasks()
         {
+            return CreateTasks(new BuildAssetBundleTask());
+        }
+
+        /// <summary>Creates the shared formal sequence with the selected backend's build step.</summary>
+        /// <param name="buildTask">Backend-specific task that produces the neutral build result.</param>
+        /// <returns>The seven formal tasks in their documented order.</returns>
+        internal static BuildTaskBase[] CreateTasks(BuildTaskBase buildTask)
+        {
             return new BuildTaskBase[] {
                 new AnalyzeMainAssetsTask(),
                 new AnalyzeDependencyAssetsTask(),
                 new AutoGroupingDependenciesTask(),
                 new BuildBundlesInfoTask(),
-                new BuildAssetBundleTask(),
+                buildTask,
                 new ValidateBuildOutcomesTask(),
                 new BuildBundlerManifestTask(),
             };
