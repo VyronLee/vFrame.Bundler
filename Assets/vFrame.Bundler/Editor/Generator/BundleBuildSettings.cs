@@ -80,7 +80,9 @@ namespace vFrame.Bundler.Editor
         /// </summary>
         public BuildAssetBundleOptions AssetBundleBuildOptions { get; set; } =
             BuildAssetBundleOptions.ChunkBasedCompression |
+#if !UNITY_6000_0_OR_NEWER
             BuildAssetBundleOptions.DeterministicAssetBundle |
+#endif
             BuildAssetBundleOptions.DisableLoadAssetByFileName |
             BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension |
             BuildAssetBundleOptions.StrictMode;

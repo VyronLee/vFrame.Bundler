@@ -19,11 +19,18 @@ namespace vFrame.Bundler.Editor
     ///     Minimal bindable element that serves as a tab page container; instances are managed by
     ///     <see cref="TabbedPanelGroup" /> and placed directly in UXML layouts.
     /// </summary>
+#if UNITY_6000_0_OR_NEWER
+    [UxmlElement]
+    internal partial class TabbedPanel : BindableElement
+    {
+    }
+#else
     internal class TabbedPanel : BindableElement
     {
         /// <summary>UXML factory enabling <see cref="TabbedPanel" /> instantiation from UXML documents.</summary>
         public new class UxmlFactory : UxmlFactory<TabbedPanel, UxmlTraits> { }
     }
+#endif
 }
 
 #endif
