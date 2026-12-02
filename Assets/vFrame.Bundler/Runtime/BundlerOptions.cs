@@ -53,5 +53,8 @@ namespace vFrame.Bundler
         ///     HTTP endpoint the runtime profiler listens on for the Bundler Profiler window.
         /// </summary>
         public string ListenAddress { get; set; } = "http://127.0.0.1:16667/";
+
+        /// <summary>Whether this Bundler instance starts the runtime profiler listener.</summary>
+        public bool EnableProfiler { get; set; } = true;
     }
 }

@@ -61,6 +61,7 @@ namespace vFrame.Bundler
         {
             var baseType = typeof(BundlerSystem);
             foreach (var type in _embedSystems) {
+                if (type == typeof(ProfileSystem) && !_contexts.Options.EnableProfiler) continue;
                 if (!baseType.IsAssignableFrom(type)) {
                     throw new ArgumentException("Cannot create bundler system of type: " + type);
                 }
