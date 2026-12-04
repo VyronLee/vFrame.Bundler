@@ -2,7 +2,8 @@
     "name": "vFrame.Bundler.Tests.EditMode",
     "references": [
         "vFrame.Bundler",
-        "vFrame.Bundler.Editor"
+        "vFrame.Bundler.Editor",
+        "vFrame.Bundler.Tests.Fixtures"
     ],
     "optionalUnityReferences": [
         "TestAssemblies"

@@ -109,19 +109,17 @@ namespace vFrame.Bundler.Tests.EditMode
             AssertOutputUnchanged(priorOutput);
         }
 
-        /// <summary>Unimplemented options are rejected explicitly, not silently ignored.</summary>
-        /// <param name="dryRun">Whether DryRun rather than an unknown option is selected.</param>
-        [TestCase(false)]
-        [TestCase(true)]
-        public void Build_UnimplementedOptions_PreservesPriorOutput(bool dryRun)
+        /// <summary>Unknown option bits are rejected explicitly before any work, not silently ignored.</summary>
+        [Test]
+        public void Build_UnknownOption_PreservesPriorOutput()
         {
             RequireSbp();
             CreateTextAsset();
             CreatePriorOutput();
-            _settings.DryRun = dryRun;
-            if (!dryRun) _settings.AssetBundleBuildOptions |= (BuildAssetBundleOptions)(1 << 29);
+            _settings.AssetBundleBuildOptions |= (BuildAssetBundleOptions)(1 << 29);
             var error = Assert.Throws<BundleException>(() => Pipeline.Build(_rules, _settings));
-            StringAssert.Contains("default", error.Message);
+            StringAssert.Contains("is not a defined BuildAssetBundleOptions value", error.Message);
+            StringAssert.Contains("No output was changed", error.Message);
             AssertOutputUnchanged(true);
         }
 

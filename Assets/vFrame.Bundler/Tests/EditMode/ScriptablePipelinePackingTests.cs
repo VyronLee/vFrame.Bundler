@@ -430,22 +430,5 @@ namespace vFrame.Bundler.Tests.EditMode
             Assert.That(tex.height, Is.EqualTo(4));
             Assert.That(tex.GetPixels32()[0], Is.EqualTo(expectedPixel));
         }
-
-        private BundleBuildSettings CloneSettings(string outputPath)
-        {
-            return new BundleBuildSettings {
-                DryRun = _settings.DryRun,
-                BundlePath = outputPath,
-                ManifestFileName = _settings.ManifestFileName,
-                BuildTarget = _settings.BuildTarget,
-                BundleFormatter = _settings.BundleFormatter,
-                SharedBundleFormatter = _settings.SharedBundleFormatter,
-                SceneBundleFormatter = _settings.SceneBundleFormatter,
-                HashAssetBundlePath = _settings.HashAssetBundlePath,
-                SeparateShaderBundle = _settings.SeparateShaderBundle,
-                SeparatedShaderBundlePath = _settings.SeparatedShaderBundlePath,
-                AssetBundleBuildOptions = _settings.AssetBundleBuildOptions
-            };
-        }
     }
 }
