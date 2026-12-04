@@ -35,10 +35,6 @@ namespace vFrame.Bundler.Tests.EditMode
         private IPipeline Pipeline => _historicalAlias
             ? BundleGenerator.ScriptalbePipeline : BundleGenerator.ScriptablePipeline;
 
-        /// <summary>Checks the registered package independently of the implementation under test.</summary>
-        private static bool HasSbp => UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
-            .Any(package => package.name == "com.unity.scriptablebuildpipeline");
-
         /// <summary>Builds with unchanged defaults and loads the generated JSON through real IBundler.</summary>
         [Test]
         public void Build_Defaults_LoadsTextAssetThroughBundler()
@@ -135,35 +131,6 @@ namespace vFrame.Bundler.Tests.EditMode
         {
             var property = typeof(BundleGenerator).GetProperty(nameof(BundleGenerator.ScriptalbePipeline));
             Assert.That(property.IsDefined(typeof(ObsoleteAttribute), false), Is.False);
-        }
-
-        /// <summary>Creates independent previous manifest and bundle sentinels.</summary>
-        private void CreatePriorOutput()
-        {
-            Directory.CreateDirectory(_outputPath);
-            File.WriteAllText(Path.Combine(_outputPath, _settings.ManifestFileName), "previous manifest");
-            File.WriteAllText(Path.Combine(_outputPath, "previous.ab"), "previous bundle");
-        }
-
-        /// <summary>Checks the exact previous files or the absence of output.</summary>
-        private void AssertOutputUnchanged(bool priorOutput)
-        {
-            if (!priorOutput) {
-                Assert.That(Directory.Exists(_outputPath), Is.False);
-                return;
-            }
-            Assert.That(File.ReadAllText(Path.Combine(_outputPath, _settings.ManifestFileName)), Is.EqualTo("previous manifest"));
-            Assert.That(File.ReadAllText(Path.Combine(_outputPath, "previous.ab")), Is.EqualTo("previous bundle"));
-            Assert.That(Directory.GetFiles(_outputPath, "*", SearchOption.AllDirectories), Has.Length.EqualTo(2));
-        }
-
-        /// <summary>Makes the package-state boundary visible in test results.</summary>
-        private static void RequireSbp()
-        {
-            if (!HasSbp) Assert.Ignore("SBP integration case requires the fresh project with SBP 1.20.1.");
-            Assert.That(Type.GetType(
-                "vFrame.Bundler.SBP.Editor.SbpPipeline, vFrame.Bundler.SBP.Editor", false), Is.Not.Null,
-                "SBP is installed; a missing pipeline implementation must fail, not skip integration tests.");
         }
     }
 }
