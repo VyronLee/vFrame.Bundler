@@ -21,7 +21,7 @@ namespace vFrame.Bundler.Tests.EditMode
         public static string AssetRoot => "Assets/BundlerPlayModeFixtures";
 
         /// <summary>Folder that holds one build per backend and shader setting.</summary>
-        public static string OutputRoot => "Library/BundlerPlayModeFixtures";
+        public static string OutputRoot => TestAssetFactory.TestOutputRoot + "/BundlerPlayModeFixtures";
 
 
         /// <summary>Project path of the scene whose marker reads <c>alpha</c>.</summary>

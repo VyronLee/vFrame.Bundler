@@ -48,7 +48,7 @@ namespace vFrame.Bundler.Tests.EditMode
             _extraOutputPaths.Clear();
             var name = "BundlerBuildTests_" + Guid.NewGuid().ToString("N");
             _assetPath = "Assets/" + name;
-            _outputPath = "Library/" + name;
+            _outputPath = TestAssetFactory.TestOutputRoot + "/" + name;
             AssetDatabase.CreateFolder("Assets", name);
             _rules = new BundleBuildRules();
             _rules.MainRules.Add(new MainBundleRule {
@@ -78,7 +78,7 @@ namespace vFrame.Bundler.Tests.EditMode
 
         /// <summary>Allocates an additional isolated output directory cleaned automatically in TearDown.</summary>
         /// <param name="suffix">Descriptive directory suffix.</param>
-        /// <returns>Project-relative path under Library that does not yet exist.</returns>
+        /// <returns>Project-relative path below the test output root that does not yet exist.</returns>
         protected string AllocateOutputPath(string suffix)
         {
             var path = _outputPath + "_" + suffix;

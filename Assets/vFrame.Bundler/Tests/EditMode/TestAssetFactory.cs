@@ -23,6 +23,13 @@ namespace vFrame.Bundler.Tests.EditMode
     /// </summary>
     public static class TestAssetFactory
     {
+        /// <summary>
+        ///     Project folder that holds the build output of the tests. Unity rejects scene bundles built into
+        ///     <c>Library</c> on some platforms (seen on the Linux Editor), and the Editor deletes <c>Temp</c>
+        ///     when it closes, so a failed test leaves nothing behind.
+        /// </summary>
+        public const string TestOutputRoot = "Temp";
+
         private const string ShaderSource = @"Shader ""vFrame/Bundler/Test""
 {
     Properties
