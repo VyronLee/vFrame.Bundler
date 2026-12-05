@@ -26,6 +26,7 @@ namespace vFrame.Bundler.Editor
         /// <param name="context">Shared context carrying build inputs and accumulated step outputs.</param>
         public override void Run(BuildContext context)
         {
+            context.RemoveAppendedHashes();
             VerifyBundleQuantities(context);
         }
 

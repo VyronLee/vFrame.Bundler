@@ -5,7 +5,9 @@
 //    Copyright: Copyright (c) 2026, VyronLee
 // ============================================================
 
+using System;
 using System.IO;
+using System.Linq;
 using UnityEditor.Build.Pipeline;
 using UnityEditor.Build.Pipeline.Injector;
 using UnityEditor.Build.Pipeline.Interfaces;
@@ -28,15 +30,25 @@ namespace vFrame.Bundler.SBP.Editor
         /// <inheritdoc />
         public ReturnCode Run()
         {
-            foreach (var pair in m_Results.BundleInfos) {
-                var details = pair.Value;
+            foreach (var name in m_Results.BundleInfos.Keys.ToArray()) {
+                var details = m_Results.BundleInfos[name];
                 var oldPath = details.FileName;
                 var leafIndex = oldPath.LastIndexOfAny(new[] { '/', '\\' }) + 1;
-                var hashedLeaf = SbpBundleName.AppendHash(oldPath.Substring(leafIndex), details.Hash);
-                var newPath = oldPath.Substring(0, leafIndex) + hashedLeaf;
-                File.Move(oldPath, newPath);
+                var newPath = oldPath.Substring(0, leafIndex) + SbpBundleName.AppendHash(oldPath.Substring(leafIndex), details.Hash);
+                try {
+                    if (File.Exists(newPath)) {
+                        File.Delete(newPath);
+                    }
+
+                    File.Move(oldPath, newPath);
+                }
+                catch (IOException exception) {
+                    throw new IOException(
+                        $"Cannot rename bundle '{name}' from '{oldPath}' to '{newPath}': {exception.Message}", exception);
+                }
+
                 details.FileName = newPath;
-                m_Results.BundleInfos[pair.Key] = details;
+                m_Results.BundleInfos[name] = details;
             }
 
             return ReturnCode.Success;

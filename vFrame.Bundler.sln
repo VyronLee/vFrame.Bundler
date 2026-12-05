@@ -7,6 +7,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler", "vFrame.Bu
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler.Tests.EditMode", "vFrame.Bundler.Tests.EditMode.csproj", "{B98D3641-7768-2AF0-3438-AE94A7B49E52}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler.Tests.Fixtures", "vFrame.Bundler.Tests.Fixtures.csproj", "{071856C9-3938-67D1-B2C4-652E8F06F572}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler.SBP.Editor", "vFrame.Bundler.SBP.Editor.csproj", "{EF3BEC52-F0CF-0C53-96B3-EDE817D7057F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler.Tests.PlayMode", "vFrame.Bundler.Tests.PlayMode.csproj", "{EAA5029C-0CD5-AD87-2FE0-DBB2D6123D1A}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "vFrame.Bundler.TestRunner.Editor", "vFrame.Bundler.TestRunner.Editor.csproj", "{B473D70C-3BCE-A515-6E10-FF306FF89395}"
 EndProject
 Global
@@ -27,6 +33,18 @@ Global
 		{B98D3641-7768-2AF0-3438-AE94A7B49E52}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B98D3641-7768-2AF0-3438-AE94A7B49E52}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B98D3641-7768-2AF0-3438-AE94A7B49E52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{071856C9-3938-67D1-B2C4-652E8F06F572}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{071856C9-3938-67D1-B2C4-652E8F06F572}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{071856C9-3938-67D1-B2C4-652E8F06F572}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{071856C9-3938-67D1-B2C4-652E8F06F572}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EF3BEC52-F0CF-0C53-96B3-EDE817D7057F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EF3BEC52-F0CF-0C53-96B3-EDE817D7057F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EF3BEC52-F0CF-0C53-96B3-EDE817D7057F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EF3BEC52-F0CF-0C53-96B3-EDE817D7057F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAA5029C-0CD5-AD87-2FE0-DBB2D6123D1A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAA5029C-0CD5-AD87-2FE0-DBB2D6123D1A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAA5029C-0CD5-AD87-2FE0-DBB2D6123D1A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAA5029C-0CD5-AD87-2FE0-DBB2D6123D1A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{B473D70C-3BCE-A515-6E10-FF306FF89395}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{B473D70C-3BCE-A515-6E10-FF306FF89395}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B473D70C-3BCE-A515-6E10-FF306FF89395}.Release|Any CPU.ActiveCfg = Release|Any CPU

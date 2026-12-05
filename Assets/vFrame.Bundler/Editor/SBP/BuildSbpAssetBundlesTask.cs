@@ -170,8 +170,8 @@ namespace vFrame.Bundler.SBP.Editor
                 }
 
                 Debug.LogWarning(
-                    $"SBP build completed with {errors.Count} error(s) logged during the build because " +
-                    $"StrictMode is off. First errors: {sample}");
+                    $"ScriptablePipeline build completed with {errors.Count} error(s) logged during the build " +
+                    $"because StrictMode is off. First errors: {sample}");
             }
 
             var cached = results.WriteResults.Count - log.SerializedWrites;

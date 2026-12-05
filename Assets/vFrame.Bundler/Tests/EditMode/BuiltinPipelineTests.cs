@@ -120,6 +120,27 @@ namespace vFrame.Bundler.Tests.EditMode
             }
         }
 
+        /// <summary>
+        ///     AppendHashToAssetBundleName renames the bundle files; the manifest must name the renamed files so
+        ///     they stay loadable.
+        /// </summary>
+        [Test]
+        public void Build_AppendHash_ManifestNamesHashedFiles()
+        {
+            var assetPath = CreateTextAsset();
+            _settings.AssetBundleBuildOptions |= BuildAssetBundleOptions.AppendHashToAssetBundleName;
+
+            BundleGenerator.BuiltinPipeline.Build(_rules, _settings);
+
+            var manifest = ReadManifest(_outputPath, _settings.ManifestFileName);
+            Assert.That(manifest.Bundles.Count, Is.EqualTo(1));
+            var bundle = manifest.Assets[assetPath];
+            StringAssert.IsMatch("^[0-9a-f]{32}_[0-9a-f]{32}\\.ab$", bundle);
+            Assert.That(File.Exists(Path.Combine(_outputPath, bundle)), Is.True);
+            WithRawBundle(_outputPath, bundle, loaded =>
+                Assert.That(loaded.LoadAsset<TextAsset>(assetPath).text, Is.EqualTo("bundle regression")));
+        }
+
         /// <summary>A native build failure must stop before outcome validation dereferences its manifest.</summary>
         [Test]
         public void Build_UnityReturnsNoManifest_ReportsBuildContext()

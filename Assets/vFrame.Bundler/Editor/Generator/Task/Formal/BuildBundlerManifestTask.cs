@@ -12,6 +12,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -51,7 +52,7 @@ namespace vFrame.Bundler.Editor
                     var assetInfo = kv.Value;
                     EditorUtility.DisplayProgressBar("Building Bundler Manifest",
                         $"Granting asset info: {assetInfo.AssetPath}", ++index / total);
-                    manifest.Assets[assetInfo.AssetPath] = assetInfo.BundlePath;
+                    manifest.Assets[assetInfo.AssetPath] = context.BuildBundleFileName(assetInfo.BundlePath);
                 }
             }
             finally {
@@ -76,7 +77,7 @@ namespace vFrame.Bundler.Editor
                         $"Granting assetBundle: {ab}", ++index / total);
 
                     var dependencies = context.BuiltBundles[ab] ?? Array.Empty<string>();
-                    manifest.Bundles[ab] = new BundleDependencySet(dependencies);
+                    manifest.Bundles[context.BuildBundleFileName(ab)] = new BundleDependencySet(dependencies.Select(context.BuildBundleFileName));
                 }
             }
             finally {

@@ -143,7 +143,7 @@ BundleGenerator.BuiltinPipeline.Build(buildRules, buildSettings);
 
 如果只想在编辑器开发阶段生成模拟 Manifest，可使用 `BundleGenerator.SimulationPipeline.Build(...)`。该流程只执行 `AnalyzeMainAssetsTask` 和 `BuildBundlerManifestTask`，不会产出真实 AssetBundle 文件。
 
-#### 可选 SBP（首个构建／加载切片）
+#### 可选 SBP（Scriptable Build Pipeline）
 
 通过 Package Manager 安装 `com.unity.scriptablebuildpipeline` **1.20.1**，再显式选择 Editor 工厂：
 
@@ -153,9 +153,32 @@ vFrame.Bundler.Editor.BundleGenerator.ScriptablePipeline.Build(buildRules, build
 
 `ScriptalbePipeline` 保留为转发别名，不新增弃用警告。SBP 位于独立的包条件 Editor 程序集；Builtin、Simulation 和运行时程序集不依赖它。缺少固定版本包时，选择 SBP 会在输出变更前明确报错，绝不回退到 Builtin。
 
-当前切片使用现有默认设置构建 TextAsset，并通过真实 `IBundler` 加载原有 JSON 格式。非默认 `AssetBundleBuildOptions` 和 `DryRun` 暂时明确拒绝，后续由 [#115](https://github.com/VyronLee/vFrame.AIWorkspace/issues/115)／[#116](https://github.com/VyronLee/vFrame.AIWorkspace/issues/116) 验证实现；`StripUnatlasedSpriteCopies` 不支持。冒烟测试不代表其他资源、选项或 Player 已通过验收。固定矩阵还要求 Unity 2019.4.40f1，本地尚未验证该版本。
+`ScriptablePipeline` 接收与 `BuiltinPipeline` 相同的 `BundleBuildRules` 和 `BundleBuildSettings`，并复用其分析、结果校验和 Manifest 任务，只替换原生构建步骤。Bundle 名称、带哈希的文件名（`name_<hash>.ab`）、`BundlerManifest.json` 和共享 Shader Bundle 遵循相同规则；产物通过未改动的运行时 `IBundler` 加载：同步／异步资源、文件名、子资源，以及 `Single` 和 `Additive` 模式的场景。
 
-运行 `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests` 可复现有／无 SBP 的全新项目编译及 EditMode 测试。脚本创建临时项目并保留命令、日志、源码哈希和结果，不修改使用方项目的 manifest 或 asmdef。
+原生 AssetBundle 查找不属于该兼容范围：Builtin 匹配地址时不区分大小写，SBP 保留精确大小写，`GetAllAssetNames`／`LoadAllAssets` 的内容可能不同。Bundler 始终加载 Manifest 中记录的精确路径，两种后端均可解析。
+
+每个 `BuildAssetBundleOptions` 位都属于以下三种行为之一，没有任何位会被静默忽略：
+
+| 选项 | 行为 |
+| --- | --- |
+| `UncompressedAssetBundle`、`ChunkBasedCompression` | 映射为 SBP 的归档压缩。两者同时设置会被拒绝；都未设置时使用 LZMA。 |
+| `DisableWriteTypeTree` | 映射为 `ContentBuildFlags.DisableWriteTypeTree`。 |
+| `AssetBundleStripUnityVersion` | 从序列化文件和归档头中剥离修订号，与 Builtin 一致。 |
+| `ForceRebuildAssetBundle` | 本次构建不使用 SBP 的增量构建缓存。 |
+| `AppendHashToAssetBundleName` | 将 Bundle 文件重命名为 Builtin 的 `name_<hash>.ab` 形式，Manifest 指向重命名后的文件。 |
+| `StrictMode` | 构建期间记录的错误会使构建失败并报告该错误。无论是否开启，未保存的场景都会导致失败。 |
+| `DisableLoadAssetByFileName`、`DisableLoadAssetByFileNameWithExtension` | 移除对应的文件名查找。位未设置时两种方式均可用，与 Builtin 相同。 |
+| `DryRunBuild` | 等价于 `BundleBuildSettings.DryRun`。 |
+| `CollectDependencies`、`CompleteAssets`、`DeterministicAssetBundle`、`RecurseDependencies`、`IgnoreTypeTreeChanges`、`UseContentHash` | SBP 已满足的固定行为：依赖始终递归收集，输出是确定性的，缓存以内容和类型哈希为键。设置或清除它们都不会改变结果。 |
+| `StripUnatlasedSpriteCopies` 及任何未定义的位 | 在任何构建工作之前以 `BundleException` 拒绝；输出目录保持不变。 |
+
+`DryRun = true` 会写出相同输入做完整构建时将得到的 `BundlerManifest.json`，但不发布归档或临时文件。在已有完整构建之上运行时，它只替换 Manifest，已发布的归档保持不变。
+
+**测试。** `pwsh ./run-tests.ps1` 运行 EditMode 测试，`pwsh ./run-tests.ps1 -PlayMode` 运行 PlayMode 场景测试。两者失败时均返回非零退出码，并写入 `TestResults/headless-*-results.xml`。PlayMode 渲染用例会绘制从 Bundle 加载的 Shader，在 `-nographics` 下报告为忽略。
+
+**已验证**：在 macOS 的 Unity 2022.3.62f3 Editor 上配合 SBP 1.20.1，安装该包时 EditMode 和 PlayMode 测试通过；全新项目在无包和有包两种状态下均可编译并通过 EditMode 门禁。Windows Player 产物、Unity 2019.4.40f1 及其他 Editor 版本尚未验证，由 [#117](https://github.com/VyronLee/vFrame.AIWorkspace/issues/117) 跟踪。
+
+运行 `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests` 可复现全新项目门禁。脚本创建临时项目并保留命令、日志、源码哈希和结果，不修改使用方项目的 manifest 或 asmdef。
 
 ### 3. 初始化运行时加载器
 

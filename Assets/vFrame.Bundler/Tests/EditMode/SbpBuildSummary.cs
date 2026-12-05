@@ -14,7 +14,7 @@ namespace vFrame.Bundler.Tests.EditMode
     ///     Work SBP reported for one build. The ScriptablePipeline logs what it serialized and archived for
     ///     real, which is the only trustworthy signal of cache hits and rebuilds.
     /// </summary>
-    internal sealed class SbpBuildSummary
+    public sealed class SbpBuildSummary
     {
         private const string Prefix = "SBP ";
         private static readonly Regex Pattern = new Regex(

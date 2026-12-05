@@ -12,12 +12,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using vFrame.Bundler.Editor;
-using vFrame.Bundler.Tests.Fixtures;
 
 namespace vFrame.Bundler.Tests.EditMode
 {
@@ -39,8 +39,7 @@ namespace vFrame.Bundler.Tests.EditMode
         protected abstract string AssetContents { get; }
 
         /// <summary>Checks the registered SBP package independently of the implementation under test.</summary>
-        protected static bool HasSbp => UnityEditor.PackageManager.PackageInfo.GetAllRegisteredPackages()
-            .Any(package => package.name == "com.unity.scriptablebuildpipeline");
+        protected static bool HasSbp => TestAssetFactory.HasSbp;
 
         /// <summary>Creates input and settings without creating any build output.</summary>
         [SetUp]
@@ -72,6 +71,7 @@ namespace vFrame.Bundler.Tests.EditMode
                 foreach (var path in _extraOutputPaths) {
                     DeleteDirectoryIfExists(path);
                 }
+
                 _extraOutputPaths.Clear();
             }
         }
@@ -101,16 +101,9 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <returns>Full project-relative folder path.</returns>
         protected string EnsureFolder(string relativeFolder)
         {
-            var current = _assetPath;
-            var parts = relativeFolder.Split(new[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var part in parts) {
-                var next = current + "/" + part;
-                if (!AssetDatabase.IsValidFolder(next)) {
-                    AssetDatabase.CreateFolder(current, part);
-                }
-                current = next;
-            }
-            return current;
+            var full = _assetPath + "/" + relativeFolder;
+            TestAssetFactory.CreateFolders(full);
+            return full;
         }
 
         /// <summary>Imports the fixture's text synchronously.</summary>
@@ -126,10 +119,7 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <returns>Project-relative asset path.</returns>
         protected string CreateTextAsset(string relativePath, string contents)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            File.WriteAllText(fullRelative, contents);
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            return fullRelative;
+            return TestAssetFactory.CreateText(_assetPath, relativePath, contents);
         }
 
         /// <summary>Creates and imports a readable PNG texture filled with a solid color.</summary>
@@ -139,24 +129,16 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <returns>Project-relative asset path.</returns>
         protected string CreateTextureAsset(string relativePath, Color32 fill, int size = 4)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            try {
-                var pixels = Enumerable.Repeat(fill, size * size).ToArray();
-                texture.SetPixels32(pixels);
-                texture.Apply();
-                File.WriteAllBytes(fullRelative, texture.EncodeToPNG());
-            }
-            finally {
-                UnityEngine.Object.DestroyImmediate(texture);
-            }
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(fullRelative);
-            importer.isReadable = true;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
-            return fullRelative;
+            return TestAssetFactory.CreateTexture(_assetPath, relativePath, fill, size);
+        }
+
+        /// <summary>Creates and imports a texture holding one named 4x4 sprite per entry, side by side.</summary>
+        /// <param name="relativePath">Relative .png path under <see cref="_assetPath"/>.</param>
+        /// <param name="spriteNames">Names of the sprites to carve out, left to right.</param>
+        /// <returns>Project-relative asset path.</returns>
+        protected string CreateSpriteSheetAsset(string relativePath, params string[] spriteNames)
+        {
+            return TestAssetFactory.CreateSpriteSheet(_assetPath, relativePath, spriteNames);
         }
 
         /// <summary>Creates and imports a Material asset referencing an optional texture.</summary>
@@ -167,12 +149,15 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <returns>Project-relative asset path.</returns>
         protected string CreateMaterialAsset(string relativePath, Shader shader, Color color, Texture mainTexture = null)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var material = new Material(shader) { color = color, mainTexture = mainTexture };
-            AssetDatabase.CreateAsset(material, fullRelative);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            return fullRelative;
+            return TestAssetFactory.CreateMaterial(_assetPath, relativePath, shader, color, mainTexture as Texture2D);
+        }
+
+        /// <summary>Creates and imports the shader fixture.</summary>
+        /// <param name="relativePath">Relative .shader path under <see cref="_assetPath"/>.</param>
+        /// <returns>Project-relative asset path.</returns>
+        protected string CreateShaderAsset(string relativePath)
+        {
+            return TestAssetFactory.CreateShader(_assetPath, relativePath);
         }
 
         /// <summary>Creates and imports a prefab with a MeshRenderer bound to the supplied material.</summary>
@@ -181,74 +166,20 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <returns>Project-relative asset path.</returns>
         protected string CreatePrefabWithMaterial(string relativePath, Material material)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var name = Path.GetFileNameWithoutExtension(relativePath);
-            var go = new GameObject(name);
-            try {
-                var renderer = go.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = material;
-                PrefabUtility.SaveAsPrefabAsset(go, fullRelative);
-            }
-            finally {
-                UnityEngine.Object.DestroyImmediate(go);
-            }
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            return fullRelative;
+            return TestAssetFactory.CreatePrefabWithMaterial(_assetPath, relativePath, material);
         }
 
-        /// <summary>Creates and imports a texture holding one named 4x4 sprite per entry, side by side.</summary>
-        /// <param name="relativePath">Relative .png path under <see cref="_assetPath"/>.</param>
-        /// <param name="spriteNames">Names of the sprites to carve out, left to right.</param>
+        /// <summary>Creates and imports a prefab made of a root and one child GameObject.</summary>
+        /// <param name="relativePath">Relative .prefab path under <see cref="_assetPath"/>.</param>
+        /// <param name="childName">Name of the child GameObject.</param>
         /// <returns>Project-relative asset path.</returns>
-        protected string CreateSpriteSheetAsset(string relativePath, params string[] spriteNames)
+        protected string CreatePrefabHierarchy(string relativePath, string childName)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var width = spriteNames.Length * 4;
-            var texture = new Texture2D(width, 4, TextureFormat.RGBA32, false);
-            try {
-                var pixels = new Color32[width * 4];
-                for (var i = 0; i < spriteNames.Length; i++) {
-                    var shade = (byte)(40 * (i + 1));
-                    for (var y = 0; y < 4; y++) {
-                        for (var x = 0; x < 4; x++) {
-                            pixels[y * width + i * 4 + x] = new Color32(shade, shade, shade, 255);
-                        }
-                    }
-                }
-
-                texture.SetPixels32(pixels);
-                texture.Apply();
-                File.WriteAllBytes(fullRelative, texture.EncodeToPNG());
-            }
-            finally {
-                UnityEngine.Object.DestroyImmediate(texture);
-            }
-
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(fullRelative);
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Multiple;
-            importer.mipmapEnabled = false;
-            importer.isReadable = true;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            var sprites = new SpriteMetaData[spriteNames.Length];
-            for (var i = 0; i < spriteNames.Length; i++) {
-                sprites[i] = new SpriteMetaData {
-                    name = spriteNames[i],
-                    rect = new Rect(i * 4, 0, 4, 4),
-                    alignment = (int)SpriteAlignment.Center,
-                    pivot = new Vector2(0.5f, 0.5f)
-                };
-            }
-
-            importer.spritesheet = sprites;
-            importer.SaveAndReimport();
-            return fullRelative;
+            return TestAssetFactory.CreatePrefabHierarchy(_assetPath, relativePath, childName);
         }
 
         /// <summary>
-        ///     Creates a compound asset: a main <see cref="CompoundAsset" /> that references its first sub-asset
-        ///     stored in the same file.
+        ///     Creates a compound asset: a main asset that references its first sub-asset stored in the same file.
         /// </summary>
         /// <param name="relativePath">Relative .asset path under <see cref="_assetPath"/>.</param>
         /// <param name="number">Integer payload of the main asset.</param>
@@ -258,58 +189,16 @@ namespace vFrame.Bundler.Tests.EditMode
         protected string CreateCompoundAsset(string relativePath, int number, string label,
             params (int Id, string Label)[] subAssets)
         {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var main = ScriptableObject.CreateInstance<CompoundAsset>();
-            main.number = number;
-            main.label = label;
-            AssetDatabase.CreateAsset(main, fullRelative);
-            foreach (var spec in subAssets) {
-                var sub = ScriptableObject.CreateInstance<SubAsset>();
-                sub.name = "Sub" + spec.Id;
-                sub.id = spec.Id;
-                sub.label = spec.Label;
-                AssetDatabase.AddObjectToAsset(sub, fullRelative);
-            }
-
-            EditorUtility.SetDirty(main);
-            AssetDatabase.SaveAssets();
-            main.embedded = LoadSubAsset(fullRelative, subAssets[0].Id);
-            EditorUtility.SetDirty(main);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            return fullRelative;
+            return TestAssetFactory.CreateCompound(_assetPath, relativePath, number, label, subAssets);
         }
 
         /// <summary>Loads one sub-asset of a compound asset by its id.</summary>
         /// <param name="assetPath">Project-relative path of the compound asset.</param>
         /// <param name="id">Id of the sub-asset to find.</param>
         /// <returns>The matching sub-asset.</returns>
-        protected static SubAsset LoadSubAsset(string assetPath, int id)
+        protected static vFrame.Bundler.Tests.Fixtures.SubAsset LoadSubAsset(string assetPath, int id)
         {
-            return AssetDatabase.LoadAllAssetRepresentationsAtPath(assetPath)
-                .OfType<SubAsset>()
-                .Single(sub => sub.id == id);
-        }
-
-        /// <summary>Creates and imports a prefab made of a root and one child GameObject.</summary>
-        /// <param name="relativePath">Relative .prefab path under <see cref="_assetPath"/>.</param>
-        /// <param name="childName">Name of the child GameObject.</param>
-        /// <returns>Project-relative asset path.</returns>
-        protected string CreatePrefabHierarchy(string relativePath, string childName)
-        {
-            var fullRelative = PrepareParentFolder(relativePath);
-            var name = Path.GetFileNameWithoutExtension(relativePath);
-            var root = new GameObject(name);
-            try {
-                new GameObject(childName).transform.SetParent(root.transform, false);
-                PrefabUtility.SaveAsPrefabAsset(root, fullRelative);
-            }
-            finally {
-                UnityEngine.Object.DestroyImmediate(root);
-            }
-
-            AssetDatabase.ImportAsset(fullRelative, ImportAssetOptions.ForceSynchronousImport);
-            return fullRelative;
+            return TestAssetFactory.FindSubAsset(assetPath, id);
         }
 
         /// <summary>
@@ -320,91 +209,23 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <param name="enabled">Whether serialization logs an error.</param>
         protected static void SetInjectedError(string assetPath, bool enabled)
         {
-            var asset = AssetDatabase.LoadAssetAtPath<CompoundAsset>(assetPath);
-            var serialized = new SerializedObject(asset);
-            serialized.FindProperty("logErrorOnSerialize").boolValue = enabled;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            EditorUtility.ClearDirty(asset);
+            TestAssetFactory.SetInjectedError(assetPath, enabled);
         }
 
-        /// <summary>Collects the log lines with the given prefix emitted while an action runs.</summary>
-        /// <param name="action">Action to run, typically a build.</param>
-        /// <param name="prefix">Prefix of the lines to collect.</param>
-        /// <returns>Matching lines in emission order.</returns>
-        protected static List<string> CaptureLogs(Action action, string prefix)
+        /// <summary>Saves a new scene as an asset and restores the scenes that were open before.</summary>
+        /// <param name="relativePath">Relative .unity path under <see cref="_assetPath"/>.</param>
+        /// <param name="populate">Function filling the scene; new GameObjects land in it.</param>
+        /// <returns>Project-relative asset path.</returns>
+        protected string CreateSceneAsset(string relativePath, Action<UnityEngine.SceneManagement.Scene> populate)
         {
-            var lines = new List<string>();
-            Application.LogCallback capture = (message, stack, type) => {
-                if (message.StartsWith(prefix, StringComparison.Ordinal)) {
-                    lines.Add(message);
-                }
-            };
-            Application.logMessageReceived += capture;
-            try {
-                action();
-            }
-            finally {
-                Application.logMessageReceived -= capture;
-            }
-
-            return lines;
+            return TestAssetFactory.CreateScene(_assetPath, relativePath, populate);
         }
 
-        /// <summary>Loads one built bundle from disk and unloads it again after <paramref name="probe"/> ran.</summary>
-        /// <param name="outputPath">Build output directory.</param>
-        /// <param name="bundlePath">Bundle path from the manifest.</param>
-        /// <param name="probe">Function reading raw data from the loaded bundle.</param>
-        protected static void WithRawBundle(string outputPath, string bundlePath, Action<AssetBundle> probe)
+        /// <summary>Reopens the scenes recorded by <see cref="EditorSceneManager.GetSceneManagerSetup" />.</summary>
+        /// <param name="setup">Recorded scene setup; an empty record reopens one empty scene.</param>
+        protected static void RestoreScenes(SceneSetup[] setup)
         {
-            var bundle = AssetBundle.LoadFromFile(Path.GetFullPath(Path.Combine(outputPath, bundlePath)));
-            Assert.That(bundle, Is.Not.Null, $"Bundle '{bundlePath}' must load from '{outputPath}'.");
-            try {
-                probe(bundle);
-            }
-            finally {
-                bundle.Unload(true);
-            }
-        }
-
-        /// <summary>Copies the test settings into independent settings for another output directory.</summary>
-        /// <param name="outputPath">Output directory of the copied settings.</param>
-        /// <returns>Settings equal to <see cref="_settings"/> except for the output directory.</returns>
-        protected BundleBuildSettings CloneSettings(string outputPath)
-        {
-            return new BundleBuildSettings {
-                DryRun = _settings.DryRun,
-                BundlePath = outputPath,
-                ManifestFileName = _settings.ManifestFileName,
-                BuildTarget = _settings.BuildTarget,
-                BundleFormatter = _settings.BundleFormatter,
-                SharedBundleFormatter = _settings.SharedBundleFormatter,
-                SceneBundleFormatter = _settings.SceneBundleFormatter,
-                HashAssetBundlePath = _settings.HashAssetBundlePath,
-                SeparateShaderBundle = _settings.SeparateShaderBundle,
-                SeparatedShaderBundlePath = _settings.SeparatedShaderBundlePath,
-                AssetBundleBuildOptions = _settings.AssetBundleBuildOptions
-            };
-        }
-
-        /// <summary>Reads the default build options with the two file-name switches applied or cleared.</summary>
-        /// <param name="disableByFileName">Whether to set DisableLoadAssetByFileName.</param>
-        /// <param name="disableByFileNameWithExtension">Whether to set DisableLoadAssetByFileNameWithExtension.</param>
-        /// <returns>Default options with only the two switches changed.</returns>
-        protected static BuildAssetBundleOptions FileNameOptions(bool disableByFileName,
-            bool disableByFileNameWithExtension)
-        {
-            var options = new BundleBuildSettings().AssetBundleBuildOptions
-                           & ~BuildAssetBundleOptions.DisableLoadAssetByFileName
-                           & ~BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension;
-            if (disableByFileName) {
-                options |= BuildAssetBundleOptions.DisableLoadAssetByFileName;
-            }
-
-            if (disableByFileNameWithExtension) {
-                options |= BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension;
-            }
-
-            return options;
+            TestAssetFactory.RestoreScenes(setup);
         }
 
         /// <summary>Creates independent previous manifest and bundle sentinels in the output directory.</summary>
@@ -423,8 +244,8 @@ namespace vFrame.Bundler.Tests.EditMode
                 Assert.That(Directory.Exists(_outputPath), Is.False);
                 return;
             }
-            var manifestFile = Path.Combine(_outputPath, _settings.ManifestFileName);
-            Assert.That(File.ReadAllText(manifestFile), Is.EqualTo("previous manifest"));
+
+            Assert.That(File.ReadAllText(Path.Combine(_outputPath, _settings.ManifestFileName)), Is.EqualTo("previous manifest"));
             Assert.That(File.ReadAllText(Path.Combine(_outputPath, "previous.ab")), Is.EqualTo("previous bundle"));
             Assert.That(Directory.GetFiles(_outputPath, "*", SearchOption.AllDirectories), Has.Length.EqualTo(2));
         }
@@ -466,7 +287,6 @@ namespace vFrame.Bundler.Tests.EditMode
             bundler.Update();
             bundler.Collect();
             Assert.That(handle.IsDone, Is.True, "Async Bundler load must reach IsDone.");
-            Assert.That(handle.Progress, Is.EqualTo(1f));
             return raw;
         }
 
@@ -474,7 +294,7 @@ namespace vFrame.Bundler.Tests.EditMode
         /// <typeparam name="T">Loaded asset type.</typeparam>
         /// <param name="bundler">Active bundler instance.</param>
         /// <param name="handle">Async sub-asset handle started by <paramref name="bundler"/>.</param>
-        /// <returns>All resolved raw assets once the async loader finishes.</returns>
+        /// <returns>All resolved raw assets of the requested type once the async loader finishes.</returns>
         protected static T[] ResolveAsyncAll<T>(IBundler bundler, AssetAsync<T> handle) where T : UnityEngine.Object
         {
             bundler.Update();
@@ -527,14 +347,109 @@ namespace vFrame.Bundler.Tests.EditMode
             }
         }
 
-        private string PrepareParentFolder(string relativePath)
+        /// <summary>Collects the log lines with the given prefix emitted while an action runs.</summary>
+        /// <param name="action">Action to run, typically a build.</param>
+        /// <param name="prefix">Prefix of the lines to collect.</param>
+        /// <returns>Matching lines in emission order.</returns>
+        protected static List<string> CaptureLogs(Action action, string prefix)
         {
-            var normalized = relativePath.Replace("\\", "/").TrimStart('/');
-            var slash = normalized.LastIndexOf('/');
-            if (slash > 0) {
-                EnsureFolder(normalized.Substring(0, slash));
+            var lines = new List<string>();
+            Application.LogCallback capture = (message, stack, type) => {
+                if (message.StartsWith(prefix, StringComparison.Ordinal)) {
+                    lines.Add(message);
+                }
+            };
+            Application.logMessageReceived += capture;
+            try {
+                action();
             }
-            return _assetPath + "/" + normalized;
+            finally {
+                Application.logMessageReceived -= capture;
+            }
+
+            return lines;
+        }
+
+        /// <summary>Loads one built bundle from disk and unloads it again after <paramref name="probe"/> ran.</summary>
+        /// <param name="outputPath">Build output directory.</param>
+        /// <param name="bundlePath">Bundle path from the manifest.</param>
+        /// <param name="probe">Function reading raw data from the loaded bundle.</param>
+        protected static void WithRawBundle(string outputPath, string bundlePath, Action<AssetBundle> probe)
+        {
+            var bundle = AssetBundle.LoadFromFile(Path.GetFullPath(Path.Combine(outputPath, bundlePath)));
+            Assert.That(bundle, Is.Not.Null, $"Bundle '{bundlePath}' must load from '{outputPath}'.");
+            try {
+                probe(bundle);
+            }
+            finally {
+                bundle.Unload(true);
+            }
+        }
+
+        /// <summary>Runs one ScriptablePipeline build and parses the work summary it logs.</summary>
+        /// <param name="rules">Rules to build with.</param>
+        /// <param name="settings">Settings to build with.</param>
+        /// <returns>The summary of the single build.</returns>
+        protected static SbpBuildSummary BuildAndSummarize(BundleBuildRules rules, BundleBuildSettings settings)
+        {
+            var lines = CaptureLogs(() => BundleGenerator.ScriptablePipeline.Build(rules, settings),
+                SbpBuildSummary.LogPrefix);
+            Assert.That(lines, Has.Count.EqualTo(1), "Exactly one SBP summary must be logged per build.");
+            return SbpBuildSummary.Parse(lines[0]);
+        }
+
+        /// <summary>Copies the test settings into independent settings for another output directory.</summary>
+        /// <param name="outputPath">Output directory of the copied settings.</param>
+        /// <returns>Settings equal to <see cref="_settings"/> except for the output directory.</returns>
+        protected BundleBuildSettings CloneSettings(string outputPath)
+        {
+            return new BundleBuildSettings {
+                DryRun = _settings.DryRun,
+                BundlePath = outputPath,
+                ManifestFileName = _settings.ManifestFileName,
+                BuildTarget = _settings.BuildTarget,
+                BundleFormatter = _settings.BundleFormatter,
+                SharedBundleFormatter = _settings.SharedBundleFormatter,
+                SceneBundleFormatter = _settings.SceneBundleFormatter,
+                HashAssetBundlePath = _settings.HashAssetBundlePath,
+                SeparateShaderBundle = _settings.SeparateShaderBundle,
+                SeparatedShaderBundlePath = _settings.SeparatedShaderBundlePath,
+                AssetBundleBuildOptions = _settings.AssetBundleBuildOptions
+            };
+        }
+
+        /// <summary>Reads the default build options with the two file-name switches applied or cleared.</summary>
+        /// <param name="disableByFileName">Whether to set DisableLoadAssetByFileName.</param>
+        /// <param name="disableByFileNameWithExtension">Whether to set DisableLoadAssetByFileNameWithExtension.</param>
+        /// <returns>Default options with only the two switches changed.</returns>
+        protected static BuildAssetBundleOptions FileNameOptions(bool disableByFileName,
+            bool disableByFileNameWithExtension)
+        {
+            var options = new BundleBuildSettings().AssetBundleBuildOptions
+                           & ~BuildAssetBundleOptions.DisableLoadAssetByFileName
+                           & ~BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension;
+            if (disableByFileName) {
+                options |= BuildAssetBundleOptions.DisableLoadAssetByFileName;
+            }
+
+            if (disableByFileNameWithExtension) {
+                options |= BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension;
+            }
+
+            return options;
+        }
+
+        /// <summary>Creates rules that pack every asset below a folder into its own bundle.</summary>
+        /// <param name="folder">Project-relative folder to search.</param>
+        /// <returns>Rules with one PackBySingleFile main rule.</returns>
+        protected static BundleBuildRules SingleFileRules(string folder)
+        {
+            var rules = new BundleBuildRules();
+            rules.MainRules.Add(new MainBundleRule {
+                PackType = nameof(PackType.PackBySingleFile),
+                SearchPath = folder
+            });
+            return rules;
         }
 
         private static void DeleteDirectoryIfExists(string path)

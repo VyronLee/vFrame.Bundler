@@ -16,7 +16,7 @@ namespace vFrame.Bundler.Tests.EditMode
     ///     Reads the real bytes of a built AssetBundle so option effects are verified from output instead of
     ///     from build success. Supports header formats that store one or two blocks-info hashes.
     /// </summary>
-    internal sealed class ArchiveHeader
+    public sealed class ArchiveHeader
     {
         public const int BlockNone = 0;
         public const int BlockLzma = 1;
@@ -48,6 +48,12 @@ namespace vFrame.Bundler.Tests.EditMode
 
         /// <summary>Type-tree flag of the first serialized file; only readable in uncompressed archives.</summary>
         public int? TypeTree { get; private set; }
+
+        /// <summary>
+        ///     Unity revision of the first serialized file without any trailing suffix. Builtin appends a
+        ///     suffix to the line when type trees are disabled; the revision itself is what matters.
+        /// </summary>
+        public string EffectiveVersion => SerializedVersion == null ? null : SerializedVersion.Split('\n')[0];
 
         /// <summary>Parses one archive from disk.</summary>
         /// <param name="path">Archive file to read.</param>

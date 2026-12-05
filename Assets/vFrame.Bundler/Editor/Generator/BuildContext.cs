@@ -47,6 +47,12 @@ namespace vFrame.Bundler.Editor
         /// <summary>Actual bundle names and full dependency sets produced in step 5; null for simulation.</summary>
         public Dictionary<string, string[]> BuiltBundles { get; set; } // Step 5
 
+        /// <summary>
+        ///     File names of the built bundles once AppendHashToAssetBundleName appended their content hash,
+        ///     keyed by bundle path. Empty while bundle paths are the file names.
+        /// </summary>
+        public Dictionary<string, string> BundleFileNames { get; } = new Dictionary<string, string>(); // Step 6
+
         /// <summary>Bundler manifest generated from the build outcomes in step 7 and written to disk.</summary>
         public BundlerManifest BundlerManifest { get; set; } // Step 7
     }

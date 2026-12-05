@@ -143,7 +143,7 @@ The built-in pipeline runs these tasks in order: `AnalyzeMainAssetsTask`, `Analy
 
 For editor-only simulation, use `BundleGenerator.SimulationPipeline.Build(...)`. It only runs `AnalyzeMainAssetsTask` and `BuildBundlerManifestTask`, so it generates a manifest without producing real AssetBundle files.
 
-#### Optional SBP (initial build/load slice)
+#### Optional SBP (Scriptable Build Pipeline)
 
 Install `com.unity.scriptablebuildpipeline` **1.20.1** through Package Manager, then select the Editor factory explicitly:
 
@@ -153,9 +153,32 @@ vFrame.Bundler.Editor.BundleGenerator.ScriptablePipeline.Build(buildRules, build
 
 `ScriptalbePipeline` remains a forwarding alias without a deprecation warning. SBP lives in a separate package-guarded Editor assembly; Builtin, Simulation and runtime assemblies do not require it. Selecting SBP without the pinned package fails before output changes and never falls back to Builtin.
 
-This slice builds a TextAsset with the existing default settings and loads its unchanged JSON through `IBundler`. Non-default `AssetBundleBuildOptions` and `DryRun` are explicitly rejected pending [#115](https://github.com/VyronLee/vFrame.AIWorkspace/issues/115)/[#116](https://github.com/VyronLee/vFrame.AIWorkspace/issues/116); `StripUnatlasedSpriteCopies` is not supported. Broader assets/options and Player compatibility are not certified by this smoke test. The fixed matrix also requires Unity 2019.4.40f1, which is not locally verified.
+`ScriptablePipeline` takes the same `BundleBuildRules` and `BundleBuildSettings` as `BuiltinPipeline` and reuses its analysis, outcome validation and manifest tasks; only the native build step is replaced. Bundle names, hash-appended file names (`name_<hash>.ab`), `BundlerManifest.json` and the shared shader bundle follow the same rules, and the output loads through the unchanged runtime `IBundler`: synchronous and asynchronous assets, file names, sub-assets, and scenes in `Single` and `Additive` mode.
 
-Reproduce fresh-project compilation and EditMode gates in both package states with `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests`. The script creates new temporary projects and retains commands, logs, source hashes and results; it does not change the consumer project's manifest or asmdefs.
+Raw AssetBundle lookups are not part of this contract: Builtin matches addresses without regard to letter case, SBP keeps the exact case, and `GetAllAssetNames` / `LoadAllAssets` contents may differ. Bundler loads the exact path recorded in the manifest, which resolves in both.
+
+Every `BuildAssetBundleOptions` bit has one of three behaviors; no bit is ignored silently:
+
+| Option | Behavior |
+| --- | --- |
+| `UncompressedAssetBundle`, `ChunkBasedCompression` | Mapped to SBP's archive compression. Selecting both is rejected; with neither, bundles are LZMA. |
+| `DisableWriteTypeTree` | Mapped to `ContentBuildFlags.DisableWriteTypeTree`. |
+| `AssetBundleStripUnityVersion` | Strips the revision from the serialized files and from the archive header, as Builtin does. |
+| `ForceRebuildAssetBundle` | Disables SBP's incremental build cache for this build. |
+| `AppendHashToAssetBundleName` | Renames bundle files to `name_<hash>.ab`, the Builtin shape; the manifest points at the renamed files. |
+| `StrictMode` | An error logged during the build fails the build with that error. Unsaved scenes fail with or without it. |
+| `DisableLoadAssetByFileName`, `DisableLoadAssetByFileNameWithExtension` | Remove the matching file-name lookups. Both stay available when the bits are clear, as with Builtin. |
+| `DryRunBuild` | Same as `BundleBuildSettings.DryRun`. |
+| `CollectDependencies`, `CompleteAssets`, `DeterministicAssetBundle`, `RecurseDependencies`, `IgnoreTypeTreeChanges`, `UseContentHash` | Fixed behavior SBP already matches: dependencies are always collected recursively, output is deterministic and the cache is keyed on content and type hashes. Setting or clearing them cannot change the result. |
+| `StripUnatlasedSpriteCopies` and any undefined bit | Rejected with a `BundleException` before any build work; the output directory stays unchanged. |
+
+`DryRun = true` writes the `BundlerManifest.json` a full build of the same inputs would produce, without publishing archives or temporary files. Over an existing full build it replaces only the manifest and leaves the published archives unchanged.
+
+**Tests.** `pwsh ./run-tests.ps1` runs the EditMode tests and `pwsh ./run-tests.ps1 -PlayMode` the PlayMode scene tests. Both exit non-zero on failure and write `TestResults/headless-*-results.xml`. The PlayMode rendering cases draw the shader loaded from a bundle and are reported as ignored under `-nographics`.
+
+**Verified** on the Unity 2022.3.62f3 Editor for macOS with SBP 1.20.1: the EditMode and PlayMode tests pass with the package installed, and fresh projects compile and pass the EditMode gate with the package absent and present. Windows Player output, Unity 2019.4.40f1 and other Editor versions are not verified yet; they are tracked in [#117](https://github.com/VyronLee/vFrame.AIWorkspace/issues/117).
+
+Reproduce the fresh-project gates with `pwsh ./tools/sbp-assembly-gate/Invoke-AssemblyGate.ps1 -Unity "<Unity.exe>" -RunTests`. The script creates new temporary projects and retains commands, logs, source hashes and results; it does not change the consumer project's manifest or asmdefs.
 
 ### 3. Initialize the runtime loader
 
